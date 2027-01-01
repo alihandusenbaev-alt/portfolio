@@ -1,4 +1,4 @@
-﻿export function environment({T,scene,el,time,day,lawn,foliage,renderer,mat,frame,sun,skyLight,tile},prefs,save){
+﻿export function environment({graphics,T,scene,el,time,day,lawn,foliage,renderer,mat,frame,sun,skyLight,tile},prefs,save){
  const mode=el('weather')
  mode.selectedIndex=prefs.weather||0
  const count=9600,coords=new Float32Array(count*3)
@@ -82,7 +82,7 @@
   scene.backgroundIntensity=(.65+.29*Math.max(d,0)-.586*n)*f
   sun.intensity=(3.5-2.78*n)*f
   scene.fog.color.set(weather===0?0x988f81:weather===1?0x788796:0xc2cbd2).lerp(new T.Color(0x111b31),n)
-  precip.geometry.setDrawRange(0,[2100,4500,8200,9600][el('quality').selectedIndex])
+  precip.geometry.setDrawRange(0,[2100,4500,8200,9600][graphics.level])
   birds.forEach((b,i)=>{
    b.visible=!plan&&n<.5&&weather===0
    let a=t*.109+i*.023

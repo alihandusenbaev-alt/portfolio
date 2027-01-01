@@ -18,22 +18,37 @@ sun.shadow.mapSize.set(3072,3072);sun.shadow.normalBias=.015;sun.shadow.bias=-.0
 scene.add(sun,sun.target)
 const skyLight=new T.HemisphereLight(0xffedde,0xd8ae85,.32)
 scene.add(skyLight)
+const mobile=!!navigator.userAgentData?.mobile || (navigator.maxTouchPoints>0 && matchMedia('(pointer:coarse)').matches)
+const graphics={mobile,level:2,scale:1}
 const loader=new T.TextureLoader()
+const maps=new Map()
+function setFiltering(level){
+ const limit=renderer.capabilities.getMaxAnisotropy()
+ const target=Math.min(limit,mobile?[2,4,8,12][level]:4)
+ for(const t of maps.values()){
+  if(t.anisotropy===target)continue
+  t.anisotropy=target
+  if(t.image)t.needsUpdate=true
+ }
+}
 function texture(name,srgb=false){
- const t=loader.load('assets/'+name+'.jpg')
+ if(maps.has(name))return maps.get(name)
+ const t=loader.load('assets/'+name+(name.startsWith('mobile/')?'.webp':'.jpg'))
+ maps.set(name,t)
  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4
  if(srgb)t.colorSpace=T.SRGBColorSpace
  return t
 }
-const skyMap=new RGBELoader().loadAsync('assets/sky.hdr')
-const hdr=new RGBELoader().loadAsync('assets/garden.hdr')
+const envPath=mobile?'assets/mobile/':'assets/'
+const skyMap=new RGBELoader().loadAsync(envPath+'sky.hdr')
+const hdr=new RGBELoader().loadAsync(envPath+'garden.hdr')
 const mat=(color,roughness=.8,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness})
 const glowing=(color,strength)=>new T.MeshBasicMaterial({color:C(color).multiplyScalar(strength)})
 function surface(id,size,tint,roughness,bump){
  const m=mat(tint,roughness)
  m.map=texture(id+'_Diffuse',true);m.normalMap=texture(id+'_nor_gl')
- m.normalScale.setScalar(bump);m.roughnessMap=texture(id+'_Rough')
- m.aoMap=texture(id+'_ao');m.aoMapIntensity=.84
+ m.normalScale.setScalar(bump);m.roughnessMap=mobile?texture('mobile/'+id):texture(id+'_Rough')
+ m.aoMap=mobile?m.roughnessMap:texture(id+'_ao');m.aoMapIntensity=.84
  // Project metric UVs from the principal axes of each instanced face.
  m.customProgramCacheKey=()=>id+size
  m.onBeforeCompile=s=>{
@@ -583,8 +598,16 @@ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04
 let views=[[.33,.157,31,'Общий вид'],[-.22,.085,22,'Бассейн'],[1.04,.32,29,'Терраса'],[3.45,.23,30,'Сад']],index=0
 let a=.57,b=.29,r=38,A=.33,B=.157,R=31,D=0
 let outsideFov,start
-function resize(){camera.clearViewOffset();camera.aspect=innerWidth/innerHeight;camera.fov=360/pi*Math.atan(Math.tan(pi/10)*Math.max(1,1.39/camera.aspect));outsideFov=camera.fov;if(!document.getElementById("panel").hidden&&innerWidth>1000){camera.setViewOffset(innerWidth,innerHeight,151,0,innerWidth,innerHeight);outsideFov*=1.09}camera.updateProjectionMatrix();const quality=document.getElementById('quality').selectedIndex
-renderer.setPixelRatio(Math.min(devicePixelRatio*(quality===3?1.25:1),[.85,1.15,1.5,2][quality],[1050,1550,2100,2900][quality]/Math.max(innerWidth,innerHeight)));renderer.setSize(innerWidth,innerHeight);renderer.getDrawingBufferSize(grade.uniforms.res.value);rt.setSize(...grade.uniforms.res.value.toArray())}
+function resize(){camera.clearViewOffset();camera.aspect=innerWidth/innerHeight;camera.fov=360/pi*Math.atan(Math.tan(pi/10)*Math.max(1,1.39/camera.aspect));outsideFov=camera.fov;if(!document.getElementById("panel").hidden&&innerWidth>1000){camera.setViewOffset(innerWidth,innerHeight,151,0,innerWidth,innerHeight);outsideFov*=1.09}camera.updateProjectionMatrix();
+ const quality=graphics.level
+ const ratio=mobile?[1,1.5,2,2.6]:[.85,1.15,1.5,2]
+ const longest=mobile?[900,1350,1750,2200]:[1050,1550,2100,2900]
+ const dpr=Math.min(devicePixelRatio*(quality===3?1.25:1),ratio[quality],longest[quality]/Math.max(innerWidth,innerHeight))*graphics.scale
+ renderer.setDrawingBufferSize(innerWidth,innerHeight,dpr)
+ canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'
+ renderer.getDrawingBufferSize(grade.uniforms.res.value)
+ rt.setSize(...grade.uniforms.res.value.toArray())
+}
 onresize=resize;resize()
 function hide(){document.querySelector('.hint').style.opacity=0}
 function change(i){if(start)studio.focus=false;hide();index=(index+i+4)%4;let [x,y,z,t]=views[index];A+=Math.atan2(Math.sin(x-A),Math.cos(x-A));B=y;R=z;view.textContent=t;count.textContent='0'+(index+1)+' / 04'}
@@ -762,7 +785,7 @@ function updateView(dt){
 
 if(new URLSearchParams(location.search).has("preview")){let preset=Number(new URLSearchParams(location.search).get("preview"))||0;if(preset)change(preset);a=A;b=B;r=R;intro.style.display="none"}
 const studio=(await import('./assets/studio.js')).default({
- T,scene,renderer,camera,canvas,layers,villa,el,furniture,mat,finish,oak,steel,linen,leather,stone,frame,white,soft,cyl,sphere,cube,bronze,lamp,edit,go,resize,water,rt,grade,garageLight,time,day,renderOffer,lawn,foliage,sun,skyLight,tile,
+ graphics,setFiltering,T,scene,renderer,camera,canvas,layers,villa,el,furniture,mat,finish,oak,steel,linen,leather,stone,frame,white,soft,cyl,sphere,cube,bronze,lamp,edit,go,resize,water,rt,grade,garageLight,time,day,renderOffer,lawn,foliage,sun,skyLight,tile,
  getRoom:()=>room,isFlying:()=>!!flight,look:(angle,tilt,dist)=>{A=angle;B=tilt;R=dist},saveVilla,keys,configure,fields
 })
 function renderOffer(){
@@ -787,6 +810,7 @@ function renderOffer(){
 }
 let garageCenter=0,last
 function render(t){
+studio.sampleFrame(t)
 start??=t;let dt=Math.min(.1,(t-(last??t))/1000);last=t
 let k=1-Math.exp(-dt*(t-start<3400?1.32:8))
 a+=(A-a)*k;b+=(B-b)*k;r+=(R-r)*k

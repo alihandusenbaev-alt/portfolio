@@ -250,23 +250,63 @@ const prefs=read(storage+'.world',{})
 const saveWorld=()=>{const {focus,...data}=prefs;write(storage+'.world',data)}
 const weatherTick=environment(ctx,prefs,saveWorld),garageTick=garage(ctx,prefs,saveWorld)
 const q=el('quality')
-q.selectedIndex=read('nova.quality',innerWidth<700?1:2)
-function quality(){
- const level=q.selectedIndex
- ctx.rt.samples=[0,2,4,4][level];ctx.rt.dispose()
- const size=[768,1536,3072,4096][level]
+const {graphics}=ctx,{mobile}=graphics
+const cores=navigator.hardwareConcurrency||6,ram=navigator.deviceMemory||6
+const initial=cores<=4||ram<=3?0:cores>=8&&ram>=6?2:1
+const auto=4
+const saved=read('nova.quality',mobile?auto:2)
+q.selectedIndex=Number.isInteger(saved)&&saved>=0&&saved<=auto?saved:mobile?auto:2
+function quality(level){
+ graphics.level=level
+ graphics.scale=1
+ q.dataset.level=level
+ ctx.setFiltering(level)
+ const samplesAA=(mobile?[0,0,2,4]:[0,2,4,4])[level]
+ ctx.rt.samples=Math.min(renderer.capabilities.maxSamples,samplesAA);ctx.rt.dispose()
+ const size=Math.min(renderer.capabilities.maxTextureSize,(mobile?[1024,1536,2048,3072]:[768,1536,3072,4096])[level])
  const shadow=ctx.sun.shadow
  shadow.mapSize.set(size,size);shadow.map?.dispose();shadow.map=null
  renderer.shadowMap.needsUpdate=true
- const reflection=ctx.water.getRenderTarget(),w=[384,640,1024,1536][level]
+ const reflection=ctx.water.getRenderTarget(),w=(mobile?[384,768,1024,1280]:[384,640,1024,1536])[level]
  reflection.setSize(w,w*.625)
  if(!ctx.grade.userData.source)ctx.grade.userData.source=ctx.grade.fragmentShader
- const samples=[1,8,16,24][level]
- ctx.grade.fragmentShader=ctx.grade.userData.source.replace('i<16','i<'+samples).replace('occ*.19','occ*'+[0,.34,.19,.135][level].toFixed(3))
+ const samples=(mobile?[4,8,12,16]:[1,8,16,24])[level]
+ const strength=(mobile?[.48,.34,.25,.19]:[0,.34,.19,.135])[level]
+ ctx.grade.fragmentShader=ctx.grade.userData.source.replace('i<16','i<'+samples).replace('occ*.19','occ*'+strength.toFixed(3))
  ctx.grade.needsUpdate=true;resize()
 }
-q.onchange=()=>{quality();write('nova.quality',q.selectedIndex)}
-quality()
+// Count complete frames only after shader compilation. Recover more slowly than we downshift.
+let since=0,frames=0,fast=0,slow=0
+function resetWindow(){since=frames=fast=slow=0}
+document.addEventListener('visibilitychange',resetWindow)
+function sampleFrame(now){
+ if(q.selectedIndex!==auto||document.hidden)return
+ if(!since)since=now+3000
+ if(now<since)return
+ frames++
+ if(now-since<2000)return
+ const fps=frames*1000/(now-since)
+ since=now;frames=0
+ slow=fps<29?slow+1:0
+ fast=fps>48?fast+1:0
+ const level=graphics.level
+ if(slow>=2){
+  if(level>0)quality(level-1)
+  else if(graphics.scale===1){graphics.scale=.8;resize()}
+  else return
+ }else if(fast>=4){
+  if(graphics.scale<1){graphics.scale=1;resize()}
+  else if(level<2)quality(level+1)
+  else return
+ }else return
+ resetWindow()
+}
+function applyChoice(){
+ resetWindow()
+ quality(q.selectedIndex===auto?initial:q.selectedIndex)
+}
+q.onchange=()=>{applyChoice();write('nova.quality',q.selectedIndex)}
+applyChoice()
 const snapshotKey=storage+'.saved',external='nova.luxury.1.'+villa
 el('storeBtn').onclick=()=>{
  ctx.saveVilla();save();saveWorld()
@@ -300,5 +340,5 @@ el('pdfBtn').onclick=async()=>{
   download(offer,document.querySelector('h1').textContent)
  }catch(err){console.error(err);message('Не удалось подготовить PDF')}
 }
-return {stop,escape,blocked,get focus(){return prefs.focus},set focus(v){prefs.focus=v},tick(dt){weatherTick(dt,!!plan);garageTick(dt);planFrame(dt)}}
+return {sampleFrame,stop,escape,blocked,get focus(){return prefs.focus},set focus(v){prefs.focus=v},tick(dt){weatherTick(dt,!!plan);garageTick(dt);planFrame(dt)}}
 }
