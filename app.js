@@ -1,6 +1,12 @@
 ﻿const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const canvas=$('canvas'), scene=$('.scene'), tabs=all('nav button'), pages=all('section')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
+if(location.protocol==='file:'){
+ $('.nova a').onclick=event=>{
+  event.preventDefault()
+  $('.local-help').hidden=false
+ }
+}
 const weak=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4
 let count=weak?520:innerWidth<800?780:1100, ratio=Math.min(devicePixelRatio,weak?1.15:1.8)
 let current=0,paused=motion.matches,time=0,start=0,duration=paused?0:1.65

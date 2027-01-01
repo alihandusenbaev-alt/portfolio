@@ -1,0 +1,159 @@
+﻿<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>NOVA HOUSE · Luxury Collection</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172023;color:white;font:12px Arial;overflow:hidden;user-select:none}canvas,#shade,#intro{position:fixed;inset:0}canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#shade{pointer-events:none;background:linear-gradient(#09172270,transparent 22%,transparent 64%,#071013bb)}
+header,footer,.row,button{display:flex;align-items:center}header,footer{position:fixed;left:4%;right:4%;justify-content:space-between}header{top:4%}footer{bottom:6%;align-items:end}.row{gap:12px}b{letter-spacing:3px;font-size:15px}small{border:1px solid #ffffff88;border-radius:5px;padding:4px 6px;letter-spacing:1px}button{background:#15232835;border:1px solid #ffffff70;backdrop-filter:blur(14px);color:white;border-radius:40px;height:46px;min-width:46px;justify-content:center;cursor:pointer;transition:.3s;gap:10px;font:13px Arial}button:hover{background:#ffffff45}svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.5}#light{padding:0 18px}h1{font:normal clamp(48px,6vw,96px) Georgia;letter-spacing:-.05em;margin:10px 0 14px}.tag{letter-spacing:3px;font-size:10px;text-transform:uppercase}.tag:before{content:'';display:inline-block;width:35px;height:1px;background:#ffd7a2;vertical-align:middle;margin-right:13px}.spec{font-size:14px;word-spacing:3px}.hint{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);transition:opacity .6s}#intro{background:#10191d;display:grid;place-items:center;transition:opacity 1s;pointer-events:none}#intro b{letter-spacing:8px}#count{margin:0 10px;letter-spacing:2px}#view{text-align:center;margin-bottom:16px;font-size:14px}@media(max-width:780px){.hint,small,#light span{display:none}#light{padding:0}b{font-size:11px}.row{gap:7px}footer{display:block}.nav{margin-top:30px;display:flex;align-items:center;justify-content:space-between}#view{margin:0}button{height:42px;min-width:42px}}
+</style>
+<script type=importmap>{"imports":{"three":"./three.js"}}</script>
+<canvas></canvas><div id=shade></div>
+<header><div class=row><svg style="width:42px" viewBox="0 0 42 36"><path d="M2 33V13L16 3l23 20v10L16 13v20M26 10l10-7v14"/></svg><b>NOVA HOUSE</b><small>3D</small></div><div class=row><button id=light aria-label="Сменить освещение"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12l2 2M4 20l2-2M18 6l2-2"/></svg><span>Закат</span></button><button id=full aria-label="Полный экран"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div></header>
+<footer><div><div class=tag>Частная резиденция</div><h1>Villa Solis</h1><div class=spec>420 м²　 ·　 2 этажа　 ·　 4 спальни</div></div>
+<div class="row hint"><svg viewBox="0 0 24 24"><rect x="5" y="1" width="14" height="22" rx="7"/><path d="M12 5v5"/></svg>Вращайте мышью · Колесо для зума</div>
+<div class=nav><div id=view>Общий вид</div><div class=row><button id=prev aria-label="Предыдущий вид">←</button><div id=count>01 / 04</div><button id=next aria-label="Следующий вид">→</button></div></div></footer>
+<style>
+#tools,#walkBar,#panel{position:fixed;background:#121a1bec;backdrop-filter:blur(20px);border:1px solid #ffffff30;box-shadow:0 10px 36px #0002}
+#tools,#walkBar{display:flex;gap:5px;padding:5px;border-radius:36px;top:4%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#tools button,#walkBar button{height:36px;padding:0 16px;border:0;background:transparent;min-width:0}
+#tools #enter,#walkBar button.active,#tools button:hover,#walkBar button:hover{background:#f7eedc;color:#202323}
+#panel{top:calc(4% + 60px);right:3%;width:304px;padding:18px;border-radius:20px;max-height:calc(96% - 74px);overflow:auto;scrollbar-width:thin;color:#f5f1e8}
+#panel h2{font:26px Georgia;margin:0}#panel label,#panel .row{display:flex;align-items:center;justify-content:space-between;gap:6px}#panel label{padding:8px 0;border-bottom:1px solid #ffffff16;font-size:13px}
+#panel h3{letter-spacing:2px;text-transform:uppercase;font:11px Arial;letter-spacing:2px;color:#dcb881;margin:19px 0 4px}
+#panel button{height:32px;min-width:32px}select,input[type=color]{background:#ffffff10;border:1px solid #ffffff26;border-radius:9px;padding:6px;color:white;cursor:pointer;max-width:145px}option{color:#222}input[type=color]{width:70px;height:31px;padding:2px 5px}
+input[type=checkbox]{appearance:none;background:#ffffff30;border-radius:20px;width:36px;height:21px;cursor:pointer;margin:0}input:checked{background:#bb945f}input[type=checkbox]:before{content:'';display:block;width:15px;height:15px;background:white;margin:3px;border-radius:50%;transition:.2s}input:checked:before{transform:translateX(15px)}
+#resetAll{width:100%;margin-top:16px}
+[hidden],body.inside footer,body.inside #tools,body:not(.inside) #walkBar,body:not(.inside) #tips,body.editing .nav{display:none!important}
+#tips{position:fixed;bottom:5%;left:50%;transform:translateX(-50%);text-align:center;line-height:1.8;text-shadow:0 1px 4px black}
+@media(max-width:1000px){#tools,#walkBar{top:calc(4% + 54px)}#panel{top:calc(4% + 108px);max-height:calc(96% - 120px)}#walkBar button{padding:0 8px;font-size:11px}#tips{width:90%}}
+@media(max-width:600px){#panel{inset:auto 2% 1%;width:96%;max-height:46%}.editing footer{display:none}}
+</style>
+<div id="tools"><a class="back" href="./" title="Коллекция вилл" aria-label="К коллекции"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></a><button id="customize"><svg viewBox="0 0 24 24"><path d="M2 7h8m4 0h8M2 17h12m4 0h4"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>Настроить</button><button id="enter">Войти в дом ↗</button><button id="more" aria-label="Дополнительные инструменты" title="Планировка, погода, гараж и PDF">•••</button></div>
+<form id="panel" hidden onsubmit="return false">
+<div class="row"><h2>Моя вилла</h2><button type="button" id="closePanel" aria-label="Закрыть">✕</button></div>
+<h3>Отделка</h3>
+<label>Фасад <select id="facade"><option value="stone">Камень</option><option value="oak">Дуб</option><option value="cement">Бетон</option><option value="plaster">Штукатурка</option></select></label>
+<label>Цвет фасада<input type=color id="tint" value="#ffffff"></label>
+<label>Крыша<input type=color id="roofColor" value="#292725"></label>
+<label>Оконные рамы<input type=color id="windowColor" value="#292725"></label>
+<label>Входная дверь<select id="door"><option value="oak">Дуб</option><option value="deck">Орех</option><option value="frame">Металл</option></select></label>
+<h3>Архитектура</h3>
+<label>Бассейн<input id="pool" type=checkbox checked></label>
+<label>Гараж<input id="garage" type=checkbox></label>
+<label>Балкон<input id="balcony" type=checkbox checked></label>
+<label>Терраса<input id="terrace" type=checkbox checked></label>
+<h3>Окружение</h3>
+<label>Сад<select id="garden"><option value="base">Пейзажный</option><option value="zen">Сад камней</option><option value="bloom">Цветущий</option></select></label>
+<label>Освещение<select id="skyMode"><option value="1">День</option><option value="0" selected>Закат</option><option value="-1">Ночь</option></select></label>
+<button type="button" id="resetAll">Вернуть исходный вид</button><div id="saveNote">Настройки сохраняются в этом браузере</div></form>
+<div id="walkBar"><button>Гостиная</button><button>Кухня</button><button>Спальня</button><button>Выйти ↗</button></div>
+<div id="tips">WASD · Движение　 /　 Тяните мышью для обзора　 /　 Esc · Выйти</div>
+<style>
+a{color:inherit;text-decoration:none}.back{display:grid;place-items:center;width:36px;height:36px;border-radius:50%}.back:hover{background:#ffffff32}
+#saveNote{font-size:11px;text-align:center;padding-top:12px;opacity:.72}
+#intro b{text-align:center}#intro span{display:block;font:italic 27px Georgia;letter-spacing:0;margin-top:18px;color:#d8bc94}
+body:after{content:"";position:fixed;inset:0;background:#10191d;pointer-events:none;opacity:0;transition:opacity .42s;z-index:99}
+body.leaving:after{opacity:1}canvas{transition:transform .65s ease}body.leaving canvas{transform:scale(1.08)} .switchVilla{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:14px;letter-spacing:0;border:1px solid #ffffff80;border-radius:100%;height:29px;width:29px;font-size:16px;transition:background .3s}.switchVilla:hover{background:#ffffff42}
+.still>*:not(canvas),.gallery>*:not(#collection){display:none!important}
+body.gallery{overflow:auto;background:#101616;color:#f7f4ec}
+#collection{width:min(94%,1770px);margin:auto;padding:3vh 0}
+.mast,.cardBottom,.galFoot,.galHeading{display:flex;align-items:center;justify-content:space-between}
+.mast{padding-bottom:2.4vh;border-bottom:1px solid #ffffff26}.mast>span,.galFoot,.stamp{font-size:10px;letter-spacing:2px;text-transform:uppercase}
+.galHeading{align-items:end;margin:4vh 0 3vh}
+.galHeading h1{font:normal clamp(42px,5.5vw,94px)/1 Georgia;letter-spacing:-.05em;margin:0}
+.galHeading i{color:#dfc5a0;font-weight:400}
+.galHeading div{font-size:14px;color:#d8d7ce;margin-bottom:6px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3vw}
+.card{height:clamp(425px,62vh,930px);display:block;position:relative;overflow:hidden;border-radius:18px;background:#24332f;isolation:isolate;animation:arrive .85s both}
+.card:nth-child(2){animation-delay:.12s}.card:nth-child(3){animation-delay:.24s}
+@keyframes arrive{from{opacity:0;transform:translateY(22px)}}
+@media(min-width:901px) and (max-width:1000px){#tools,#walkBar{top:4%}} .card img,.card:after{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;z-index:-2;transition:transform 1.35s cubic-bezier(.2,.6,.25,1)}
+.card:after{content:'';z-index:-1;background:linear-gradient(#03121766,transparent 24%,transparent 48%,#061315a8 75%,#061010f5)}
+.card:is(:hover,:focus-visible) img{transform:scale(1.065)}
+.stamp,.caption{position:absolute;left:6%;right:6%}.stamp{top:5%;letter-spacing:1.55px;font-size:10px}
+.caption{bottom:4%}.cardTitle{font:clamp(33px,3.4vw,72px)/1.1 Georgia;letter-spacing:-.045em}
+.meta{margin:9px 0 18px;color:#ebe6da;font-size:13px}
+.cardBottom{border-top:1px solid #ffffff45;padding-top:14px;font-size:clamp(15px,1.35vw,24px)}
+.cardBottom span{display:grid;place-items:center;width:40px;height:40px;border:1px solid #ffffff88;border-radius:50%;font-size:21px;transition:.35s}
+.card:is(:hover,:focus-visible) span{background:#f7eedc;color:#142323;transform:rotate(45deg)}
+.galFoot{margin-top:2.8vh;color:#b0b6ae;font-size:9px}
+@media(max-width:800px){#cards{grid-template-columns:1fr;gap:18px}.card{height:115vw;max-height:650px}.galHeading,.galFoot{display:block}.galHeading div,.galFoot span{display:block;margin-top:14px}.mast>span{font-size:8px}.card img{object-position:center 46%}#tools button{padding:0 11px}}
+@media(min-width:801px) and (max-aspect-ratio:6/5){.card{height:47vw}}
+@media(min-width:801px) and (max-aspect-ratio:3/2){.stamp{font-size:8px;letter-spacing:1px}}
+</style>
+<main id="collection" hidden>
+<div class="mast"><div class="row"><svg style="width:38px" viewBox="0 0 42 36"><path d="M2 33V13L16 3l23 20v10L16 13v20M26 10l10-7v14"/></svg><b>NOVA HOUSE</b><small>3D</small></div><span>01 — 03　 /　 2027</span></div>
+<div class="galHeading"><h1>Luxury <i>Collection</i></h1><div><button id="compareHome" style="padding:0 18px">Сравнить виллы ⇄</button></div></div>
+<div id="cards"></div>
+<div class="galFoot">NOVA HOUSE　 /　 Private residences<span>Цены указаны для демонстрации</span></div>
+</main>
+<style>
+#work,#floorBar,#furnBar,#walkEdit,#saveMsg,#stick{position:fixed;z-index:3;background:#112023ee;backdrop-filter:blur(18px);color:#f6f3ec;border:1px solid #ffffff32;border-radius:22px;padding:7px;box-shadow:0 10px 28px #0003}
+#work{width:265px;left:50%;top:calc(4% + 58px);transform:translateX(-50%);max-height:72vh;overflow:auto;padding:15px}
+#work button,#floorBar button,#furnBar button,#walkEdit{padding:0 13px;min-width:34px;height:36px}
+#work button{width:100%;margin:5px 0}
+#work label,#furnBar label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:8px 0;font-size:13px}
+#work select,#furnBar select{border-radius:18px;padding:7px}
+#floorBar,#furnBar,#saveMsg{left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#floorBar{top:4%}#furnBar{bottom:4%;max-width:96vw;flex-wrap:wrap;width:max-content;justify-content:center}
+#furnBar label{margin:0}#furnBar input{width:40px}#furnBar output{padding:0 7px}
+#walkEdit{bottom:11%;left:50%;transform:translateX(-50%)}
+#saveMsg{padding:14px 24px;bottom:17%}
+#floorBar .on,#furnBar .on,#work .on{background:#efe1c7;color:#172022}
+.plan footer,.plan #tools,.plan #walkBar,.design #tips,.design #walkBar,.design #walkEdit,body:not(.inside) #walkEdit,.plan #walkEdit,.design footer{display:none!important}
+#labels button{position:fixed;z-index:2;transform:translate(-50%,-50%);height:auto;padding:9px 14px;display:grid;gap:3px;background:#102022dd;font-size:13px;border-radius:13px}
+#labels button:hover{background:#946939}#labels span{font-size:11px;color:#eedbbe}
+#stick{display:none;touch-action:none}
+#tools #more{padding:0 9px;letter-spacing:2px}
+@media(max-width:1000px){#work{top:calc(4% + 110px)}#floorBar{top:calc(4% + 54px)}#furnBar{bottom:2%}}
+@media(max-width:650px){#tools button{padding:0 8px;font-size:12px}#tools{gap:2px}#tools #customize svg{display:none}
+#floorBar button,#furnBar button{font-size:11px;padding:0 8px;height:32px}#furnBar select{font-size:11px;max-width:102px}
+#labels button{font-size:10px;padding:5px}#labels span{font-size:9px}
+.inside:not(.design) #stick{display:grid;place-items:center;bottom:7%;left:5%;width:74px;height:74px;border-radius:50%;font-size:24px;background:#12272990}
+.inside #tips{display:none}#walkEdit{bottom:6%}
+}
+</style>
+<div id="work" hidden>
+<button id="planBtn">Планировка</button><button id="studioBtn">Редактор интерьера</button>
+<label>Погода<select id="weather"><option>Солнце</option><option>Дождь</option><option>Снег</option><option>Туман</option></select></label>
+<label>Качество<select id="quality"><option>Низкое</option><option>Среднее</option><option selected>Высокое</option><option>Ультра</option></select></label>
+<button id="carView">Гараж</button><button id="gateBtn">Открыть ворота</button><button id="garageLamp">Свет в гараже</button>
+<button id="storeBtn">Сохранить вариант</button><button id="loadBtn">Восстановить вариант</button><button id="pdfBtn">Скачать PDF</button><button id="compareBtn">Сравнить виллы</button>
+</div>
+<div id="floorBar" hidden><button id="level1">1 этаж</button><button id="level2">2 этаж</button><button id="arrange">Мебель</button><button id="leavePlan">Закрыть</button></div>
+<div id="labels" hidden></div><button id="walkEdit">Редактор интерьера</button>
+<div id="furnBar" hidden><output id="chosen">Выберите предмет</output>
+<button id="rotateObj" title="Повернуть на 30°">↻</button>
+<select id="swap" aria-label="Заменить предмет"><option value="">Заменить</option><option>Кресло</option><option>Банкетка</option><option>Столик</option><option>Диван</option><option>Кровать</option><option>Оригинал</option></select>
+<select id="fabric" aria-label="Материал"><option>Исходный</option><option>Ткань</option><option>Кожа</option><option>Дуб</option><option>Металл</option><option>Камень</option></select>
+<input id="paint" type="color" value="#dbc5ab" aria-label="Цвет предмета">
+<select id="addItem" aria-label="Добавить декор"><option value="">＋ Декор</option><option>Растение</option><option>Торшер</option><option>Ваза</option><option>Кресло</option></select>
+<button id="deleteObj">Удалить</button><button id="undoObj">Отменить</button><button id="endEdit">Готово</button></div>
+<div id="saveMsg" hidden role="status"></div><div id="stick">✥</div><style>
+.gallery>#comparison[open]{display:block!important}
+#comparison{color:#f6f3ec;background:#13201f;border:1px solid #ffffff30;border-radius:22px;width:min(94%,970px);max-height:92dvh;padding:22px;overflow:auto}
+#comparison::backdrop{background:#081111ab;backdrop-filter:blur(9px)}
+#comparison h2{font:34px Georgia;margin:6px 0 18px}
+#dismiss{float:right}
+#compareData{overflow:auto}#comparison table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}
+#comparison td,#comparison th{border-bottom:1px solid #ffffff20;padding:10px;min-width:125px}
+#comparison th{color:#d8bc94;font-weight:400;position:sticky;left:0;background:#13201f;min-width:85px}
+#comparison tr:first-child td{font:22px Georgia;width:28%}
+#comparison img{width:100%;height:127px;object-fit:cover;display:block;border-radius:12px;margin-bottom:12px}
+#comparison tr:last-child{font-weight:bold;color:#f3d9b3}
+button:disabled,select:disabled,input:disabled{opacity:.45;cursor:default}
+@media(max-width:650px){#comparison{padding:10px}#comparison td,#comparison th{font-size:11px;min-width:82px;padding:6px}#comparison tr:first-child td{font-size:14px}#comparison img{height:69px}#comparison h2{font-size:24px}}
+</style>
+<dialog id="comparison"><button id="dismiss" aria-label="Закрыть сравнение">✕</button><h2>Сравнение вилл</h2><div id="compareData"></div><p>Показаны настройки этого браузера. Стоимость демонстрационная и не зависит от отделки.</p></dialog><span hidden id="interiorInfo"></span>
+<style>
+@media(min-width:801px){#work{left:auto;right:3%;transform:none}#work:not([hidden])~#saveMsg{bottom:15%}}
+@media(max-width:650px){#work{max-height:calc(96dvh - 126px)}#furnBar{white-space:normal}#floorBar{max-width:98vw}#floorBar button{padding:0 7px}
+#compareData table{table-layout:fixed}#comparison{width:98%;padding:8px}#comparison th,#comparison td{white-space:normal;overflow-wrap:anywhere;min-width:0;padding:6px 3px;font-size:10px}#comparison tr:first-child td{font-size:12px;width:26%}
+#comparison h2{margin:12px 0 17px}#comparison p{font-size:11px;line-height:1.4}#comparison tr:last-child td{word-spacing:-1px}
+#labels button{padding:4px 3px}}
+</style><div id=intro><b>NOVA HOUSE</b></div><script type=module src="./assets/collection.js"></script></html>
+
+
+
+
+
+
+
+
